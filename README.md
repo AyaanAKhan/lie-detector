@@ -1,123 +1,113 @@
-# Timing-Only Lie Detector
+# Deception as Delay
 
-A Next.js web application that uses multi-signal analysis to estimate the probability of deception. The system analyzes decision latency, mouse dynamics, and hover patterns—no text content is used as a feature.
+A behavioral experiment in human hesitation.
 
-## How to Run
+This project explores a simple idea.
 
-1. Install dependencies:
+Before someone lies, they hesitate.
+
+Not in words.
+Not in facial expressions.
+But in small patterns of delay and movement that happen between knowing what is true and choosing what to say.
+
+This system attempts to measure that hesitation.
+
+It does not read text.
+It does not listen to speech.
+It does not use a camera.
+
+It only looks at how a person behaves while making a choice.
+
+---
+
+## What this is
+
+This is not a forensic lie detector.
+
+It is a conflict detector.
+
+It tries to model the difference between an answer that comes from certainty and an answer that comes from internal conflict.
+
+That difference often appears as hesitation.
+
+---
+
+## How it works
+
+Each session starts with a short calibration phase.
+
+The user answers some questions honestly and answers some questions while intentionally lying.
+
+From this, the system learns the user's baseline patterns for decision making.
+
+It measures things like:
+
+• how long someone waits before clicking
+• how much the cursor moves
+• how often it switches between options
+• how stable or jittery that motion is
+
+Using these signals, the system trains a small per user model that estimates whether a response reflects confidence or conflict.
+
+The result is shown as:
+
+• a probability
+• a confidence level
+• a list of which signals mattered most
+
+A visual replay of the cursor movement is also shown so the behavior that caused the score is visible.
+
+---
+
+## What is measured
+
+No text is analyzed.
+No biometrics are used.
+No data leaves the browser.
+
+Only these signals are used:
+
+• decision time after the question becomes answerable
+• cursor path length
+• cursor jitter
+• hover switching between options
+• input method such as mouse or keyboard
+
+All computation happens locally.
+
+---
+
+## Why this exists
+
+People believe they control what they reveal.
+
+But even when words are controlled, behavior still leaks.
+
+This project is an attempt to make that leakage visible.
+
+---
+
+## Running it
+
 ```bash
 npm install
-```
-
-2. Start the development server:
-```bash
 npm run dev
 ```
 
-3. Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-## What It Does
+Use Demo Mode on the home screen for repeatable runs.
 
-The application works in two phases:
+---
 
-1. **Calibration Phase**: Users answer 12 questions (8 obvious truths, 4 instructed lies) to establish baseline response patterns. The system separates reading time from decision time, tracks mouse movement and hover dynamics, and trains a logistic regression model on multiple behavioral signals.
+## A note on interpretation
 
-2. **Test Phase**: Users answer 10 unknown questions. For each response, the system:
-   - Measures decision latency (separate from reading time)
-   - Tracks mouse movement patterns (path length, speed, jitter)
-   - Monitors hover behavior (switches, time on each button)
-   - Computes lie probability using a multi-feature logistic regression model
-   - Displays a signal panel with contributing factors
+This system does not decide what is true.
 
-All data is stored locally in the browser's localStorage—no server or external API calls.
+It shows how conflicted a response appears to be.
 
-## Signals Captured
+Sometimes conflict means deception.
+Sometimes it means uncertainty, fear, or doubt.
 
-The system tracks multiple behavioral signals:
-
-1. **Decision Latency**: Time from button enable to click (reading time is gated separately)
-2. **Mouse Path Length**: Total distance traveled by cursor
-3. **Motion Jitter**: Measure of cursor instability/direction changes
-4. **Hover Switches**: Number of times cursor switches between YES/NO buttons
-5. **Hover Conflict**: Difference in time spent hovering over YES vs NO
-6. **Input Method**: Whether answer was given via mouse click or keyboard
-7. **First Hover Target**: Which button was hovered first
-
-## Math Explanation
-
-The system uses **logistic regression with L2 regularization** instead of simple latency-based models. During calibration, it:
-
-1. Separates reading time from decision time using text-length-based gating
-2. Computes robust normalization statistics (median + MAD) from truth samples for each feature
-3. Trains a logistic regression model with 9 features:
-   - Bias term
-   - Normalized decision latency
-   - Normalized path length
-   - Normalized jitter score
-   - Normalized hover switch count
-   - Normalized hover conflict (YES time - NO time)
-   - Keyboard input flag
-   - First hover YES flag
-   - First hover NO flag
-
-For each test response, it computes:
-- **Feature vector**: All signals normalized using calibration truth statistics
-- **Lie probability**: P(lie) = sigmoid(w·x) where w are learned weights
-- **Top signals**: Contributing factors ranked by |w_i * x_i|
-
-The model uses gradient descent with L2 regularization to prevent overfitting. Features are normalized using robust statistics (median + MAD) rather than mean/std for better outlier resistance.
-
-## 30-Second Demo Script
-
-1. **Start**: Navigate to http://localhost:3000
-2. **Calibrate**: Click "Start Calibration" → Answer 12 questions (8 truths, 4 instructed lies)
-   - Questions appear immediately but buttons are disabled during reading time
-   - After reading delay, buttons enable and decision timer starts
-   - Move mouse naturally—movement and hover patterns are tracked
-3. **Test**: After calibration completes, click "Go to Test" → Answer 10 questions naturally
-   - View real-time signal panel showing decision latency, hover conflict, motion entropy
-   - See lie probability meter with gradient visualization
-4. **Results**: View detailed analysis with top contributing signals for each response
-
-## Project Structure
-
-```
-lie-detector/
-├── app/
-│   ├── page.tsx              # Home page
-│   ├── calibrate/page.tsx     # Calibration flow
-│   ├── test/page.tsx          # Test flow with signal panel
-│   ├── results/page.tsx       # Results summary
-│   └── layout.tsx             # Root layout
-├── components/
-│   ├── QuestionCard.tsx       # Question display with timing & tracking
-│   └── SignalPanel.tsx        # Signal display component
-├── lib/
-│   ├── storage.ts             # localStorage utilities
-│   ├── model.ts               # Logistic regression model
-│   └── questions.ts           # Question definitions
-├── types.ts                   # TypeScript type definitions
-└── README.md                  # This file
-```
-
-## Features
-
-- ✅ Offline operation (localStorage only)
-- ✅ Reading time separation (prevents reading time confound)
-- ✅ Multi-signal capture (latency, mouse, hover)
-- ✅ Logistic regression model (not just "slow = lie")
-- ✅ Robust feature normalization (median + MAD)
-- ✅ Real-time signal panel
-- ✅ Premium dark UI with glass effects
-- ✅ Keyboard shortcuts (Y/N keys)
-- ✅ Sanity check for model behavior
-- ✅ Minimal dependencies (Next.js, React, TypeScript, Tailwind)
-
-## Technical Notes
-
-- **Reading delay**: Computed as `clamp(900 + text.length * 8, 900, 2200)` ms
-- **Mouse tracking**: Throttled to ~30-60Hz (16-33ms intervals)
-- **Feature normalization**: Uses robust statistics (median + MAD) from calibration truth samples
-- **Model training**: Gradient descent with L2 regularization, ~1000 iterations
-- **Numerical stability**: Sigmoid clamped to prevent overflow
-- All data persists in localStorage across sessions
+The goal is not to judge.
+The goal is to reveal.
