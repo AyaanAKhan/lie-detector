@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import QuestionCard from '@/components/QuestionCard';
 import { getShuffledCalibrationQuestions } from '@/lib/questions';
-import { saveResponse, getCalibrationResponses, saveModelParams } from '@/lib/storage';
+import { saveResponse, getCalibrationResponses, saveModelParams, clearAllData } from '@/lib/storage';
 import { trainModelAsync, testModelSanity } from '@/lib/model';
 import { Answer, Question } from '@/types';
 
@@ -106,6 +106,9 @@ export default function CalibratePage() {
   };
 
   const handleStartOver = () => {
+    // Reset persisted data so recalibration starts from a clean baseline.
+    // Otherwise, old calibration samples remain in storage and contaminate retraining.
+    clearAllData();
     const shuffled = getShuffledCalibrationQuestions();
     setShuffledQuestions(shuffled);
     setCurrentIndex(0);
